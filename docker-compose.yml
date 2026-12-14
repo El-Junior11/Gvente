@@ -1,0 +1,65 @@
+# Lancement : cp .env.example .env  (puis éditer)  &&  docker compose up -d --build
+name: viomarket-js
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB manquant}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    # Aucun port publié : PostgreSQL n'est joignable que depuis le réseau Docker interne.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    image: ${IMAGE_NAME:-viomarket-api}:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PAYMENT_PROOF_DIR: /srv/private-payments
+      PORT: "8000"
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      UPLOAD_DIR: /srv/uploads
+      TRUST_PROXY: "true"
+    volumes:
+      - uploads:/srv/uploads
+      - payment_proofs:/srv/private-payments
+    ports:
+      - "127.0.0.1:${API_PORT:-8001}:8000"   # accès direct (tests/docs) limité à la machine locale
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  web:
+    build: ./frontend
+    image: ${WEB_IMAGE_NAME:-viomarket-web}:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    networks: [internal]
+
+volumes:
+  pgdata:
+  uploads:
+  payment_proofs:
+
+networks:
+  internal:

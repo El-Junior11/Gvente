@@ -1,0 +1,82 @@
+// Commandes d'abonnement, paiements, webhooks et reçus.
+import express, { Router } from 'express';
+import { config } from '../config.js';
+import { db } from '../db.js';
+import { HttpError } from '../errors.js';
+import { insertReturningId } from '../helpers.js';
+import { auth, idParam, limiter, validate } from '../middleware.js';
+import { availableProviders, PROVIDERS, processEvent } from '../payments.js';
+import { checkoutIn } from '../schemas.js';
+import { iso, money, paymentOut, subscriptionOut } from '../serialize.js';
+import { getActiveSubscription } from '../services.js';
+
+export const paymentsRouter = Router();
+const pid = idParam('id');
+// Le webhook lit le corps brut ; toutes les autres routes de ce routeur reçoivent du JSON.
+const json = express.json({ limit: '100kb' });
+paymentsRouter.use((req, res, next) => (req.path.startsWith('/payments/webhook/') ? next() : json(req, res, next)));
+const withPlan = async (p) => paymentOut(p, await db('subscription_plans').where({ id: p.plan_id }).first());
+
+paymentsRouter.get('/payments/providers', (req, res) => res.json(availableProviders().map((p) => ({ name: p.name, label: p.label, is_demo: p.isDemo }))));
+
+paymentsRouter.post('/payments/checkout', auth, limiter(3600000, 15), validate(checkoutIn), async (req, res) => {
+  const plan = await db('subscription_plans').where({ id: req.body.plan_id }).first();
+  if (!plan || !plan.is_active) throw new HttpError(404, 'Offre introuvable.');
+  const provider = PROVIDERS[req.body.provider];
+  if (!provider || !provider.isAvailable()) throw new HttpError(400, 'Moyen de paiement indisponible.');
+  const now = new Date();
+  // Le montant vient TOUJOURS de la base, jamais du client.
+  const id = await insertReturningId(db('payments'), { user_id: req.user.id, plan_id: plan.id, amount: plan.price, currency: plan.currency, provider: provider.name, status: 'pending', is_demo: provider.isDemo, created_at: now, updated_at: now });
+  let session;
+  try { session = await provider.createPayment({ id }); } catch (e) { await db('payments').where({ id }).del(); throw e; }
+  await db('payments').where({ id }).update({ provider_ref: session.providerRef });
+  const payment = await db('payments').where({ id }).first();
+  res.status(201).json({ payment: await withPlan(payment), instructions: session.instructions ?? '', checkout_url: session.checkoutUrl ?? null, is_demo: provider.isDemo });
+});
+
+const ownPayment = async (req) => {
+  const p = await db('payments').where({ id: pid(req), user_id: req.user.id }).first();
+  if (!p) throw new HttpError(404, 'Paiement introuvable.');
+  return p;
+};
+
+paymentsRouter.post('/payments/:id/demo-confirm', auth, async (req, res) => {
+  if (config.isProduction || !config.demoPaymentsEnabled) throw new HttpError(404, 'Introuvable.');
+  const p = await ownPayment(req);
+  if (!p.is_demo) throw new HttpError(400, 'Seuls les paiements de démonstration peuvent être simulés.');
+  await processEvent(PROVIDERS.demo, { eventId: `demo-${p.id}-confirmed`, providerRef: p.provider_ref, status: 'confirmed', amount: Number(p.amount), currency: p.currency }, JSON.stringify({ simulated: true, payment: p.id }));
+  res.json(await withPlan(await db('payments').where({ id: p.id }).first()));
+});
+
+// Le corps brut est nécessaire pour vérifier la signature HMAC.
+paymentsRouter.post('/payments/webhook/:provider', express.raw({ type: '*/*', limit: '256kb' }), async (req, res) => {
+  const provider = PROVIDERS[req.params.provider];
+  if (!provider || provider.isDemo || !provider.isAvailable()) throw new HttpError(404, 'Introuvable.');
+  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
+  if (!provider.verifyWebhook(raw, req.headers['x-signature'])) throw new HttpError(401, 'Signature invalide.');
+  let event;
+  try { event = provider.parseEvent(JSON.parse(raw.toString('utf8'))); } catch (e) { throw new HttpError(400, e.message || 'Corps JSON invalide'); }
+  res.json({ result: await processEvent(provider, event, raw.toString('utf8')) }); // 200 aussi pour les doublons
+});
+
+paymentsRouter.get('/payments', auth, async (req, res) => {
+  const rows = await db('payments').where({ user_id: req.user.id }).orderBy('id', 'desc').limit(200);
+  const plans = await db('subscription_plans').whereIn('id', [...new Set(rows.map((r) => r.plan_id))]);
+  res.json(rows.map((p) => paymentOut(p, plans.find((x) => x.id === p.plan_id))));
+});
+paymentsRouter.get('/payments/:id', auth, async (req, res) => res.json(await withPlan(await ownPayment(req))));
+
+paymentsRouter.get('/payments/:id/receipt', auth, async (req, res) => {
+  const p = await ownPayment(req);
+  if (!['confirmed', 'refunded'].includes(p.status)) throw new HttpError(409, "Aucun reçu : le paiement n'est pas confirmé.");
+  const plan = await db('subscription_plans').where({ id: p.plan_id }).first();
+  res.json({ receipt_number: p.receipt_number, date: iso(p.confirmed_at), customer: req.user.name, email: req.user.email, plan: plan.name, amount: money(p.amount),
+    currency: p.currency, provider: p.provider, status: p.status, is_demo: !!p.is_demo, notice: p.is_demo ? 'REÇU DE DÉMONSTRATION — aucune valeur comptable.' : null });
+});
+
+paymentsRouter.get('/subscriptions/me', auth, async (req, res) => {
+  const cur = await getActiveSubscription(req.user.id);
+  const hist = await db('subscriptions').where({ user_id: req.user.id }).orderBy('id', 'desc').limit(20);
+  const plans = await db('subscription_plans');
+  res.json({ current: cur ? subscriptionOut(cur, cur.plan) : null, history: hist.map((s) => subscriptionOut(s, plans.find((p) => p.id === s.plan_id))) });
+});

@@ -1,0 +1,9 @@
+-- Optionnel (production) : rôle applicatif à droits limités (les migrations s'exécutent avec le rôle propriétaire).
+-- À adapter puis exécuter en tant que superutilisateur PostgreSQL.
+-- CREATE ROLE viomarket_app LOGIN PASSWORD 'REMPLACEZ';
+-- GRANT CONNECT ON DATABASE viomarket TO viomarket_app;
+-- GRANT USAGE ON SCHEMA public TO viomarket_app;
+-- GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO viomarket_app;
+-- GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO viomarket_app;
+-- ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO viomarket_app;
+-- ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO viomarket_app;
