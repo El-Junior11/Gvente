@@ -1,3 +1,4 @@
+import { loadReceivers, RECEIVERS_KEY } from '../receivers.js';
 // Espace administrateur. Chaque route exige le rôle admin ; les actions sensibles sont journalisées.
 import { Router } from 'express';
 import { db } from '../db.js';
@@ -432,3 +433,16 @@ adminRouter.put('/settings', validate(policyIn), async (req, res) => {
   await audit(db, req.user.id, 'settings.update', 'setting', EXPIRED_POLICY_KEY, { value: req.body.expired_listings_policy });
   res.json(req.body);
 });
+
+const phone = z.preprocess(
+  (v) => String(v ?? '').replace(/\s/g, ''),
+  z.string().regex(/^$|^(\+261|0)3\d{8}$/, 'Numéro invalide.')
+);
+const receiversIn = z.object({ mvola: phone, orange_money: phone, airtel_money: phone });
+adminRouter.get('/payment-receivers', async (req, res) => res.json(await loadReceivers()));
+adminRouter.put('/payment-receivers', validate(receiversIn), async (req, res) => {
+  await setSetting(db, RECEIVERS_KEY, JSON.stringify(req.body));
+  await audit(db, req.user.id, 'settings.update', 'setting', RECEIVERS_KEY, req.body);
+  res.json(await loadReceivers());
+});
+

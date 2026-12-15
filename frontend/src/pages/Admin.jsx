@@ -1,3 +1,4 @@
+import PaymentReceivers from './PaymentReceivers.jsx';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
@@ -503,6 +504,8 @@ export function AdminPayments() {
   return (
     <>
       <PageTitle title="Gestion des paiements" subtitle="Suivi des paiements et vérification des justificatifs de paiement." />
+
+      <PaymentReceivers />
 
       <section className="mb-8">
         <SectionHead title="Vérification des paiements manuels" text="Consultez les justificatifs et vérifiez les transactions reçues." onRefresh={manual.reload} />

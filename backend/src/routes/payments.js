@@ -1,3 +1,4 @@
+import { loadReceivers } from '../receivers.js';
 
 import express, { Router } from 'express';
 import fs from 'node:fs/promises';
@@ -22,6 +23,11 @@ const json = express.json({ limit: '100kb' });
 paymentsRouter.use((req, res, next) =>
   req.path.startsWith('/payments/webhook/') ? next() : json(req, res, next)
 );
+
+paymentsRouter.use('/payments', async (req, res, next) => {
+  await loadReceivers();
+  next();
+});
 
 const withPlan = async (p) =>
   paymentOut(p, await db('subscription_plans').where({ id: p.plan_id }).first());
