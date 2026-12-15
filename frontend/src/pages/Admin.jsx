@@ -251,33 +251,93 @@ export function AdminUsers() {
 export function AdminCategories() {
   const state = useFetch(async () => (await api.get('/admin/categories')).data);
   const [name, setName] = useState('');
+  const [editing, setEditing] = useState(null);
   const [error, setError] = useState(null);
 
-  const add = (e) => {
+  const reset = () => {
+    setName('');
+    setEditing(null);
+    setError(null);
+  };
+
+  const save = (e) => {
     e.preventDefault();
-    run(
-      () => api.post('/admin/categories', { name: name.trim() }),
-      () => { setName(''); state.reload(); },
-      setError, 'Catégorie ajoutée avec succès.'
-    );
+    const value = name.trim();
+    if (value.length < 2) return;
+
+    if (editing) {
+      run(
+        () => api.put(`/admin/categories/${editing.id}`, {
+          name: value,
+          icon: editing.icon,
+          sort_order: editing.sort_order,
+          is_active: editing.is_active,
+        }),
+        () => { reset(); state.reload(); },
+        setError,
+        'Catégorie modifiée avec succès.'
+      );
+    } else {
+      run(
+        () => api.post('/admin/categories', { name: value }),
+        () => { reset(); state.reload(); },
+        setError,
+        'Catégorie ajoutée avec succès.'
+      );
+    }
+  };
+
+  const edit = (c) => {
+    setEditing(c);
+    setName(c.name);
+    setError(null);
   };
 
   const toggle = (c) =>
     run(
       () => api.put(`/admin/categories/${c.id}`, {
-        name: c.name, icon: c.icon, sort_order: c.sort_order, is_active: !c.is_active,
+        name: c.name,
+        icon: c.icon,
+        sort_order: c.sort_order,
+        is_active: !c.is_active,
       }),
-      state.reload, setError,
+      state.reload,
+      setError,
       c.is_active ? 'Catégorie désactivée avec succès.' : 'Catégorie activée avec succès.'
     );
+
+  const remove = (c) => {
+    if (!window.confirm(`Voulez-vous vraiment supprimer la catégorie « ${c.name} » ?`)) return;
+    run(
+      () => api.delete(`/admin/categories/${c.id}`),
+      state.reload,
+      setError,
+      'Catégorie supprimée avec succès.'
+    );
+  };
 
   return (
     <>
       <PageTitle title="Catégories" />
-      <form onSubmit={add} className="mb-3 flex flex-col gap-2 sm:flex-row">
-        <input className="input min-w-0 flex-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie" />
-        <Button type="submit" disabled={name.trim().length < 2}>Ajouter</Button>
+
+      <form onSubmit={save} className="mb-3 flex flex-col gap-2 sm:flex-row">
+        <input
+          className="input min-w-0 flex-1"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={editing ? 'Modifier le nom de la catégorie' : 'Nouvelle catégorie'}
+          aria-label="Nom de la catégorie"
+        />
+        <Button type="submit" disabled={name.trim().length < 2}>
+          {editing ? 'Enregistrer' : 'Ajouter'}
+        </Button>
+        {editing && (
+          <Button type="button" variant="outline" onClick={reset}>
+            Annuler
+          </Button>
+        )}
       </form>
+
       {error && <ErrorBox message={error} />}
 
       <Async state={state}>
@@ -290,7 +350,15 @@ export function AdminCategories() {
                     {c.name} {!c.is_active && <Badge tone="gray">Désactivée</Badge>}
                   </p>
                   <div className={ACTIONS}>
-                    <Button variant="outline" onClick={() => toggle(c)}>{c.is_active ? 'Désactiver' : 'Activer'}</Button>
+                    <Button variant="outline" onClick={() => edit(c)}>
+                      Modifier
+                    </Button>
+                    <Button variant="outline" onClick={() => toggle(c)}>
+                      {c.is_active ? 'Désactiver' : 'Activer'}
+                    </Button>
+                    <Button variant="outline" onClick={() => remove(c)}>
+                      Supprimer
+                    </Button>
                   </div>
                 </div>
               </Card>

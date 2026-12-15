@@ -110,6 +110,20 @@ adminRouter.put('/categories/:id', validate(categoryIn), async (req, res) => {
   res.json(categoryOut(await db('categories').where({ id }).first()));
 });
 
+adminRouter.delete('/categories/:id', async (req, res) => {
+  const id = pid(req);
+  const category = await db('categories').where({ id }).first();
+  if (!category) throw new HttpError(404, 'Catégorie introuvable.');
+
+  const used = await db('products').where({ category_id: id }).first();
+  if (used) throw new HttpError(409, 'Impossible de supprimer cette catégorie : des annonces l’utilisent encore. Désactivez-la plutôt.');
+
+  await db('categories').where({ id }).del();
+  await audit(db, req.user.id, 'category.delete', 'category', id, { name: category.name });
+  res.json({ detail: 'Catégorie supprimée avec succès.' });
+});
+
+
 // ---------- Annonces & signalements ----------
 adminRouter.get('/products', validate(search, 'query'), async (req, res) => {
   const { q, status, seller_id, page, page_size } = req.validQuery;
