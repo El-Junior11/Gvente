@@ -62,6 +62,19 @@ describe('offres et abonnements', () => {
     expect((await api().post('/api/payments/checkout').set(h).send({ plan_id: await planId(), provider: 'mvola' })).status).toBe(503);
   });
 
+  it('Voaray reste indisponible tant que son intégration officielle n’est pas implémentée', async () => {
+    const { h } = await register();
+    const providers = await api().get('/api/payments/providers');
+    expect(providers.status).toBe(200);
+    expect(providers.body.some((p) => p.name === 'voaray')).toBe(false);
+
+    const checkout = await api().post('/api/payments/checkout').set(h).send({
+      plan_id: await planId(),
+      provider: 'voaray',
+    });
+    expect(checkout.status).toBe(400);
+  });
+
   it('webhook : signature invalide rejetée', async () => {
     const { h } = await register();
     await mvolaPayment();

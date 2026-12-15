@@ -40,8 +40,26 @@ class MobileMoneyProvider extends Provider {
   }
 }
 
+/**
+ * Voaray : squelette en attente de la documentation API marchand.
+ * Ne pas activer avant de confirmer les endpoints, signatures et événements officiels.
+ */
+class VoarayProvider extends Provider {
+  name = 'voaray';
+  label = 'Voaray — Carte bancaire et Mobile Money';
+
+  // Désactivé tant que l'adaptateur API officiel n'est pas implémenté.
+  isAvailable() { return false; }
+
+  webhookSecret() { return config.providers.voaray.webhookSecret; }
+
+  async createPayment() {
+    throw coded(503, 'provider_not_implemented', 'Voaray : intégration en préparation, documentation API marchand requise.');
+  }
+}
+
 export const PROVIDERS = Object.fromEntries([new DemoProvider(), new MobileMoneyProvider('mvola', 'MVola'), new MobileMoneyProvider('orange_money', 'Orange Money'),
-  new MobileMoneyProvider('airtel_money', 'Airtel Money'), new MobileMoneyProvider('card', 'Carte bancaire')].map((p) => [p.name, p]));
+  new MobileMoneyProvider('airtel_money', 'Airtel Money'), new MobileMoneyProvider('card', 'Carte bancaire'), new VoarayProvider()].map((p) => [p.name, p]));
 export const availableProviders = () => Object.values(PROVIDERS).filter((p) => p.isAvailable());
 
 const isUnique = (e) => /unique|duplicate|constraint/i.test(`${e?.code ?? ''} ${e?.message ?? ''}`);

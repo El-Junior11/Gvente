@@ -36,6 +36,7 @@ manualPaymentReceivers: {
     orange_money: { apiKey: env.ORANGE_MONEY_API_KEY || '', webhookSecret: env.ORANGE_MONEY_WEBHOOK_SECRET || '' },
     airtel_money: { apiKey: env.AIRTEL_MONEY_API_KEY || '', webhookSecret: env.AIRTEL_MONEY_WEBHOOK_SECRET || '' },
     card: { apiKey: env.CARD_API_KEY || '', webhookSecret: env.CARD_WEBHOOK_SECRET || '' },
+    voaray: { apiKey: env.VOARAY_API_KEY || '', webhookSecret: env.VOARAY_WEBHOOK_SECRET || '' },
   },
   smtp: { host: env.SMTP_HOST || '', port: int(env.SMTP_PORT, 587), user: env.SMTP_USER || '', password: env.SMTP_PASSWORD || '', from: env.MAIL_FROM || 'no-reply@viomarket.local' },
   requireEmailVerification: bool(env.REQUIRE_EMAIL_VERIFICATION, false),
