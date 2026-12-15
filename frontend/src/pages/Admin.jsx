@@ -1,3 +1,4 @@
+import SiteSettings from './SiteSettings.jsx';
 import PaymentReceivers from './PaymentReceivers.jsx';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
@@ -136,6 +137,8 @@ export function AdminHome() {
   return (
     <>
       <PageTitle title="Tableau de bord" />
+
+      <SiteSettings />
 
       <Async state={stats}>
         {(s) => (

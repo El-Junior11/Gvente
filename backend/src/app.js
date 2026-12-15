@@ -1,3 +1,4 @@
+import { siteAdminRouter, siteRouter } from './site.js';
 import fs from 'node:fs';
 import cors from 'cors';
 import express from 'express';
@@ -19,6 +20,8 @@ export function createApp() {
   app.use(cors({ origin: config.corsOrigins, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], allowedHeaders: ['Authorization', 'Content-Type'] }));
 
   // Webhooks : corps brut (signature HMAC), donc avant express.json()
+  app.use('/api/site', siteRouter);
+  app.use('/api/admin/site', siteAdminRouter);
   app.use('/api', paymentsRouter);
   app.use(express.json({ limit: '100kb' }));
 

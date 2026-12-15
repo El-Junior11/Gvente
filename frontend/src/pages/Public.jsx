@@ -1,3 +1,4 @@
+import { img, useSiteContent } from './siteContent.js';
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -14,101 +15,7 @@ import {
 } from '../components/ui.jsx';
 
 // ---------- Images ----------
-const CATEGORY_VISUALS = [
-  {
-    name: 'Matériaux des Sports',
-    description: 'Découvrez les équipements sportifs.',
-    image: '/images/categories/AF.jpeg',
-    search: 'ballon',
-  },
-  {
-    name: 'Parfums',
-    description: 'Trouvez votre parfum préféré.',
-    image: '/images/categories/AM.jpeg',
-    search: 'parfum',
-  },
-  {
-    name: 'Informatique',
-    description: 'Ordinateurs et équipements informatiques.',
-    image: '/images/categories/AN.jpeg',
-    search: 'ordinateur',
-  },
-  {
-    name: 'Téléphones',
-    description: 'Découvrez les téléphones disponibles.',
-    image: '/images/categories/AZ.jpeg',
-    search: 'telephone',
-  },
-  {
-    name: 'Huile de coco',
-    description: 'Découvrez notre huile de coco naturelle.',
-    image: '/images/categories/huile-de-coco.png',
-    search: 'huile coco',
-  },
-  {
-    name: 'Huile de tournesol',
-    description: 'Découvrez notre huile de tournesol.',
-    image: '/images/categories/huile-de-tournesol.png',
-    search: 'huile tournesol',
-  },
-  {
-    name: 'Huile d’olive',
-    description: 'Découvrez notre huile d’olive.',
-    image: '/images/categories/huile-d-olive.png',
-    search: 'huile olive',
-  },
-  {
-    name: 'Huile de ricin',
-    description: 'Découvrez notre huile de ricin naturelle.',
-    image: '/images/categories/huile-de-ricin.png',
-    search: 'huile ricin',
-  },
-  {
-    name: 'Huile de neem',
-    description: 'Découvrez notre huile de neem.',
-    image: '/images/categories/huile-de-neem.png',
-    search: 'huile neem',
-  },
-  {
-    name: 'Huile d’arachide',
-    description: 'Découvrez notre huile d’arachide.',
-    image: '/images/categories/huile-d-arachide.png',
-    search: 'huile arachide',
-  },
-    {
-    name: 'Huile de sésame',
-    description: 'Découvrez notre huile de sésame naturelle.',
-    image: '/images/categories/huile-de-sesame.png',
-    search: 'huile sesame',
-  },
-  {
-    name: 'Huile d’avocat',
-    description: 'Découvrez notre huile d’avocat.',
-    image: '/images/categories/huile-d-avocat.png',
-    search: 'huile avocat',
-  },
-];
 
-const PROMOTIONAL_VISUALS = [
-  {
-    title: 'Le monde de l’informatique',
-    description: 'Découvrez les équipements et accessoires informatiques.',
-    image: '/images/categories/AP.jpeg',
-    search: 'ordinateur',
-  },
-  {
-    title: 'Des surprises à découvrir',
-    description: 'Explorez de nouvelles opportunités et de bonnes affaires.',
-    image: '/images/categories/AV.jpeg',
-    search: '',
-  },
-  {
-    title: 'Une multitude de produits',
-    description: 'Parcourez les annonces et trouvez ce que vous recherchez.',
-    image: '/images/categories/AX.jpeg',
-    search: '',
-  },
-];
 
 // ---------- Offres ----------
 export function PlanCards() {
@@ -121,55 +28,26 @@ export function PlanCards() {
       {(list) => list.length === 0 ? (
         <Empty title="Aucune offre disponible" hint="Revenez bientôt." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid items-stretch gap-5 pt-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((p, i) => {
-            const popular = i === 1;
-
+            const top = i === 1;
             return (
-              <div
-                key={p.id}
-                className={`card relative flex flex-col ${
-                  popular ? 'border-2 border-brand-600 shadow-lift md:-translate-y-2' : ''
-                }`}
-              >
-                {popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-700 px-3 py-1 text-xs font-semibold text-white">
-                    Populaire
-                  </span>
-                )}
-
+              <article key={p.id} className={`relative flex min-w-0 flex-col rounded-3xl p-6 transition hover:-translate-y-1 hover:shadow-lift sm:p-8 ${top ? 'bg-gradient-to-br from-brand-700 to-brand-900 text-white shadow-lift' : 'border border-brand-100 bg-white shadow-soft'}`}>
+                {top && <span className="absolute -top-3 right-6 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-amber-950">Populaire</span>}
                 <h3 className="text-xl font-bold">{p.name}</h3>
-                <p className="mt-2 text-3xl font-extrabold text-brand-700">
-                  {formatPrice(p.price, p.currency)}
-                </p>
-                <p className="text-sm text-ink-muted">pour {p.duration_days} jours</p>
-
-                {p.is_demo_price && (
-                  <div className="mt-2">
-                    <Badge tone="gray">Prix de démonstration</Badge>
-                  </div>
-                )}
-
-                <p className="mt-2 text-sm text-ink-muted">{p.description}</p>
-
-                <ul className="my-3 flex-1 space-y-1.5 text-sm">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex gap-2">
-                      <BadgeCheck className="h-4 w-4 shrink-0 text-brand-600" />
-                      {f}
-                    </li>
+                {p.description && <p className={`mt-1 text-sm ${top ? 'text-white/75' : 'text-ink-muted'}`}>{p.description}</p>}
+                <p className={`mt-5 break-words text-4xl font-extrabold tracking-tight ${top ? '' : 'text-brand-700'}`}>{formatPrice(p.price, p.currency)}</p>
+                <p className={`text-sm ${top ? 'text-white/75' : 'text-ink-muted'}`}>pour {p.duration_days} jours{p.is_demo_price ? ' (prix de démonstration)' : ''}</p>
+                <ul className={`my-6 flex-1 space-y-3 border-t pt-6 text-sm ${top ? 'border-white/20' : 'border-brand-100'}`}>
+                  {(p.features ?? []).map((f) => (
+                    <li key={f} className="flex gap-2"><BadgeCheck className={`h-5 w-5 shrink-0 ${top ? 'text-amber-300' : 'text-brand-600'}`} />{f}</li>
                   ))}
                 </ul>
-
-                <Button
-                  variant={popular ? 'primary' : 'outline'}
-                  onClick={() => nav(user ? `/paiement/${p.id}` : '/inscription', {
-                    state: { planId: p.id },
-                  })}
-                >
+                <button type="button" onClick={() => nav(user ? `/paiement/${p.id}` : '/inscription', { state: { planId: p.id } })}
+                  className={`w-full rounded-xl px-4 py-3 font-semibold transition ${top ? 'bg-white text-brand-800 hover:bg-brand-50' : 'bg-brand-700 text-white hover:bg-brand-800'}`}>
                   Choisir cette offre
-                </Button>
-              </div>
+                </button>
+              </article>
             );
           })}
         </div>
@@ -179,11 +57,12 @@ export function PlanCards() {
 }
 
 export function PlansPage() {
+  const c = useSiteContent();
   return (
     <div className="container-page py-6">
       <PageTitle
-        title="Choisissez votre offre"
-        subtitle="Consulter les annonces reste gratuit : l'abonnement sert uniquement à publier. Les prix sont des valeurs de démonstration modifiables par l'administrateur."
+        title={c.t.titre_page_offres}
+        subtitle={c.t.texte_page_offres}
       />
       <PlanCards />
     </div>
@@ -191,30 +70,13 @@ export function PlansPage() {
 }
 
 // ---------- Accueil ----------
-const FAQ = [
-  [
-    'Dois-je payer pour consulter les annonces ?',
-    "Non. Parcourir, rechercher et ajouter des favoris est gratuit. Seule la publication d'annonces nécessite un abonnement.",
-  ],
-  [
-    'Quand mon abonnement devient-il actif ?',
-    "Dès que le prestataire de paiement confirme la transaction côté serveur. Un simple retour sur la page de succès ne suffit pas.",
-  ],
-  [
-    "Que deviennent mes annonces à l'expiration ?",
-    'Elles ne sont jamais supprimées. Selon la politique de la plateforme, elles sont masquées puis réactivées au renouvellement.',
-  ],
-  [
-    'Quels produits puis-je vendre ?',
-    'Tout produit légal : informatique, téléphones, vêtements, meubles, véhicules, alimentation, équipements professionnels…',
-  ],
-];
 
 export function HomePage() {
   const nav = useNavigate();
   const { user } = useAuth();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(null);
+  const c = useSiteContent();
 
   const cats = useFetch(async () => (await api.get('/categories')).data);
   const recent = useFetch(async () => (
@@ -226,7 +88,7 @@ export function HomePage() {
       {/* Hero avec image de fond */}
       <section className="relative isolate overflow-hidden bg-brand-900 text-white">
         <img
-          src="/images/categories/AI.jpeg"
+          src={img(c.hero)}
           alt=""
           aria-hidden="true"
           className="absolute inset-0 -z-20 h-full w-full object-cover"
@@ -240,15 +102,15 @@ export function HomePage() {
         <div className="container-page relative py-16 sm:py-24 lg:py-28">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur">
             <Sparkles className="h-4 w-4" />
-            {APP_NAME} — petites annonces
+            {APP_NAME} {c.t.mention}
           </span>
 
           <h1 className="mt-5 max-w-3xl text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
-            Vendez tout, partout, à votre rythme.
+            {c.t.titre_principal}
           </h1>
 
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/85">
-            Choisissez une offre, publiez vos annonces et touchez des acheteurs près de chez vous.
+            {c.t.texte_principal}
           </p>
 
           <form
@@ -264,7 +126,7 @@ export function HomePage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 aria-label="Recherche"
-                placeholder="Rechercher un produit…"
+                placeholder={c.t.champ_recherche}
                 className="w-full bg-transparent py-2 outline-none placeholder:text-slate-400"
               />
             </div>
@@ -276,7 +138,7 @@ export function HomePage() {
               to={user ? '/offres' : '/inscription'}
               className="btn bg-white text-brand-800 hover:bg-brand-50"
             >
-              Commencer <ArrowRight className="h-4 w-4" />
+              {c.t.bouton_commencer} <ArrowRight className="h-4 w-4" />
             </Link>
 
             {!user && (
@@ -284,8 +146,7 @@ export function HomePage() {
                 to="/connexion"
                 className="btn border border-white/40 text-white hover:bg-white/10"
               >
-                Se connecter
-              </Link>
+                {c.t.bouton_connexion} </Link>
             )}
           </div>
         </div>
@@ -296,19 +157,19 @@ export function HomePage() {
         {/* Catégories */}
         <section>
           <PageTitle
-            title="Explorez nos univers"
-            subtitle="Découvrez différentes catégories de produits disponibles sur VioMarket."
+            title={c.t.titre_univers}
+            subtitle={c.t.texte_univers}
           />
 
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {CATEGORY_VISUALS.map((item) => (
+            {c.categories.map((item) => (
               <Link
                 key={item.name}
                 to={`/explorer?q=${encodeURIComponent(item.search)}`}
                 className="group relative isolate min-h-52 overflow-hidden rounded-2xl bg-brand-900 shadow-soft transition hover:-translate-y-1 hover:shadow-lift"
               >
                 <img
-                  src={item.image}
+                  src={img(item.image)}
                   alt={item.name}
                   loading="lazy"
                   className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-110"
@@ -331,7 +192,7 @@ export function HomePage() {
 
         {/* Catégories provenant de la base de données */}
         <section>
-          <PageTitle title="Toutes les catégories" />
+          <PageTitle title={c.t.titre_categories} />
 
           <Async state={cats}>
             {(list) => (
@@ -352,7 +213,7 @@ export function HomePage() {
 
         {/* Annonces récentes */}
         <section>
-          <PageTitle title="Annonces récentes">
+          <PageTitle title={c.t.titre_recentes}>
             <Link to="/explorer" className="btn btn-ghost">
               Tout voir <ArrowRight className="h-4 w-4" />
             </Link>
@@ -377,12 +238,12 @@ export function HomePage() {
         {/* Propositions visuelles */}
         <section>
           <PageTitle
-            title="À découvrir sur VioMarket"
-            subtitle="Quelques inspirations pour commencer votre exploration."
+            title={c.t.titre_decouvrir}
+            subtitle={c.t.texte_decouvrir}
           />
 
           <div className="grid gap-5 md:grid-cols-3">
-            {PROMOTIONAL_VISUALS.map((item) => (
+            {c.promos.map((item) => (
               <Link
                 key={item.title}
                 to={item.search
@@ -391,7 +252,7 @@ export function HomePage() {
                 className="group relative isolate min-h-72 overflow-hidden rounded-2xl bg-slate-900 shadow-soft transition hover:-translate-y-1 hover:shadow-lift"
               >
                 <img
-                  src={item.image}
+                  src={img(item.image)}
                   alt={item.title}
                   loading="lazy"
                   className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105"
@@ -416,15 +277,10 @@ export function HomePage() {
 
         {/* Comment ça marche */}
         <section>
-          <PageTitle title="Comment ça marche" />
+          <PageTitle title={c.t.titre_fonctionnement} />
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              [Zap, 'Choisissez l’offre', 'adaptée à votre activité.'],
-              [BadgeCheck, 'Créez votre compte', 'ou connectez-vous.'],
-              [ShieldCheck, 'Payez en sécurité', "l'abonnement s'active après confirmation du paiement."],
-              [Sparkles, 'Publiez', 'et gérez vos annonces depuis votre espace.'],
-            ].map(([Icon, t, d], i) => (
+            {c.steps.map(([t, d], i) => [[Zap, BadgeCheck, ShieldCheck, Sparkles][i % 4], t, d]).map(([Icon, t, d], i) => (
               <div key={t} className="card">
                 <div className="mb-2 flex items-center gap-3">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 font-bold text-white">
@@ -441,16 +297,16 @@ export function HomePage() {
 
         {/* Offres */}
         <section>
-          <PageTitle title="Nos offres" />
+          <PageTitle title={c.t.titre_offres} />
           <PlanCards />
         </section>
 
         {/* FAQ */}
         <section className="mx-auto max-w-3xl">
-          <PageTitle title="Questions fréquentes" />
+          <PageTitle title={c.t.titre_faq} />
 
           <div className="space-y-2">
-            {FAQ.map(([qn, a], i) => (
+            {c.faq.map(([qn, a], i) => (
               <div key={qn} className="card !p-0">
                 <button
                   className="flex w-full items-center justify-between gap-3 p-4 text-left font-semibold"
@@ -986,20 +842,11 @@ export function SellerPage() {
   );
 }
 
-const LEGAL = {
-  terms: [
-    "Conditions d'utilisation",
-    "Texte type à faire valider par un juriste avant toute mise en production.\n\n1. VioMarket met en relation vendeurs et acheteurs ; elle n'est pas partie aux ventes.\n2. Le vendeur est responsable de la légalité et de l'exactitude de ses annonces.\n3. L'abonnement donne accès à la publication selon les limites de l'offre ; il n'est actif qu'après confirmation du paiement.\n4. Les annonces non conformes peuvent être modérées ou désactivées.\n5. À l'expiration, les données sont conservées ; la publication est suspendue jusqu'au renouvellement.",
-  ],
-  privacy: [
-    'Politique de confidentialité',
-    "Texte type à faire valider avant toute mise en production.\n\nNous collectons : nom, e-mail, téléphone (facultatif), annonces, historique de paiements (jamais de numéro de carte). Les mots de passe sont hachés. Vos données servent uniquement au fonctionnement du service. Vous pouvez demander l'accès, la rectification ou la suppression de vos données via l'adresse de contact.",
-  ],
-};
 
 export function LegalPage() {
   const { doc } = useParams();
-  const [title, body] = LEGAL[doc] ?? LEGAL.terms;
+  const c = useSiteContent();
+  const [title, body] = c.legal[doc] ?? c.legal.terms;
 
   return (
     <div className="container-page max-w-3xl py-6">
